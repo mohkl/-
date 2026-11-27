@@ -1,0 +1,68 @@
+
+```
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boss</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#fafafa;color:#111}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#111;color:#fff;position:sticky;top:0}
+header b{font-size:24px;letter-spacing:3px}button{cursor:pointer;border:0;border-radius:6px;padding:9px 14px;background:#c9a24a;color:#111;font-weight:700}
+.hero{text-align:center;padding:60px 20px;background:#222;color:#fff}.hero h1{margin:0 0 8px;font-size:34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;padding:20px}
+.card{background:#fff;border-radius:10px;padding:12px;box-shadow:0 1px 4px #0002;text-align:center}
+.img{height:160px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:56px;background:#eee}
+#cart{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(360px,100%);background:#fff;padding:16px;box-shadow:0 0 20px #0005;display:none;overflow:auto}
+input,select{width:100%;padding:9px;margin:4px 0;border:1px solid #ccc;border-radius:6px}
+.row{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
+footer{text-align:center;padding:20px;color:#666}
+</style></head><body>
+<header><b>BOSS</b><div><button onclick="toggleLang()" id="lb">English</button> <button onclick="openCart()">🛒 <span id="cnt">0</span></button></div></header>
+<div class="hero"><h1 data-t="hero">أناقة بدرجة بوس</h1><p data-t="sub">ملابس عصرية بجودة عالية</p></div>
+<div class="grid" id="grid"></div>
+<div id="cart"><button onclick="closeCart()">✕</button><h3 data-t="cartT">السلة</h3><div id="items"></div>
+<div class="row"><b data-t="total">الإجمالي</b><b id="tot">0</b></div>
+<input id="nm" data-p="name" placeholder="الاسم"><input id="ph" data-p="phone" placeholder="رقم الموبايل"><input id="ad" data-p="addr" placeholder="العنوان">
+<select id="pay"><option value="cod" data-t="cod">الدفع عند الاستلام</option><option value="online" data-t="online">دفع أونلاين (كارت/محفظة)</option></select>
+<button style="width:100%;margin-top:8px" onclick="checkout()" data-t="order">إتمام الطلب</button></div>
+<footer>© Boss</footer>
+```
+
+```
+<script>
+/* SETTINGS */
+const WHATSAPP="201027814323";
+const PAY_LINK="";
+const CUR="EGP";
+const P=[
+{id:1,e:"👕",n:{ar:"تيشيرت أساسي",en:"Basic T-shirt"},p:350},
+{id:2,e:"👖",n:{ar:"بنطلون جينز",en:"Jeans"},p:750},
+{id:3,e:"🧥",n:{ar:"جاكيت",en:"Jacket"},p:1200},
+{id:4,e:"👗",n:{ar:"فستان",en:"Dress"},p:950},
+{id:5,e:"🧢",n:{ar:"كاب",en:"Cap"},p:200},
+{id:6,e:"👟",n:{ar:"حذاء رياضي",en:"Sneakers"},p:1100}];
+const T={ar:{hero:"أناقة بدرجة بوس",sub:"ملابس عصرية بجودة عالية",cartT:"السلة",total:"الإجمالي",cod:"الدفع عند الاستلام",online:"دفع أونلاين (كارت/محفظة)",order:"إتمام الطلب",add:"أضف للسلة",name:"الاسم",phone:"رقم الموبايل",addr:"العنوان",empty:"السلة فاضية",fill:"املأ الاسم والموبايل والعنوان",nolink:"الدفع الأونلاين غير متاح حاليا"},
+en:{hero:"Elegance, Boss style",sub:"Modern clothing, high quality",cartT:"Cart",total:"Total",cod:"Cash on delivery",online:"Pay online (card/wallet)",order:"Place order",add:"Add to cart",name:"Name",phone:"Mobile number",addr:"Address",empty:"Cart is empty",fill:"Fill name, mobile and address",nolink:"Online payment is not available yet"}};
+let L=localStorage.lang||"ar",C=JSON.parse(localStorage.cart||"{}");
+const t=k=>T[L][k];
+function render(){document.documentElement.lang=L;document.documentElement.dir=L=="ar"?"rtl":"ltr";
+document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+document.querySelectorAll("[data-p]").forEach(e=>e.placeholder=t(e.dataset.p));
+lb.textContent=L=="ar"?"English":"عربي";
+grid.innerHTML=P.map(x=>`<div class="card"><div class="img">${x.e}</div><h4>${x.n[L]}</h4><p>${x.p} ${CUR}</p><button onclick="add(${x.id})">${t("add")}</button></div>`).join("");
+let s=0,n=0;items.innerHTML=Object.keys(C).map(id=>{const x=P.find(p=>p.id==id),q=C[id];s+=x.p*q;n+=q;
+return `<div class="row"><span>${x.n[L]} × ${q}</span><span>${x.p*q} <button onclick="rm(${id})">−</button></span></div>`}).join("")||t("empty");
+tot.textContent=s+" "+CUR;cnt.textContent=n;localStorage.cart=JSON.stringify(C);return s}
+function toggleLang(){L=L=="ar"?"en":"ar";localStorage.lang=L;render()}
+function add(i){C[i]=(C[i]||0)+1;render();openCart()}
+function rm(i){if(--C[i]<=0)delete C[i];render()}
+function openCart(){cart.style.display="block"}function closeCart(){cart.style.display="none"}
+function checkout(){const s=render();if(!s)return alert(t("empty"));
+if(!nm.value||!ph.value||!ad.value)return alert(t("fill"));
+if(pay.value=="online"&&!PAY_LINK)return alert(t("nolink"));
+const lines=Object.keys(C).map(id=>{const x=P.find(p=>p.id==id);return `${x.n[L]} x${C[id]}`}).join("%0A");
+const m=`Boss%0A${lines}%0A${t("total")}: ${s} ${CUR}%0A${nm.value} - ${ph.value}%0A${ad.value}%0A${pay.value}`;
+if(pay.value=="online")window.open(PAY_LINK,"_blank");
+location.href=`https://wa.me/${WHATSAPP}?text=${m}`}
+render();
+</script></body></html>
+```
